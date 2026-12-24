@@ -19,13 +19,7 @@ An agentic **Retrieval-Augmented Generation (RAG)** assistant for internal IT su
 ### Grounded Answer with Inline Citations & Workflow Trace
 ![Chat response with citations](Public/Screenshot%202026-12-24%20091552.png)
 
-### Workflow Track (Agent Execution Trace)
-![Workflow track](Public/Screenshot%202026-12-24%20093004.png)
-
-### Citations Panel (Knowledge Base vs. Web Sources)
-![Citations panel](Public/Screenshot%202026-12-24%20093031.png)
-
-> All screenshots are stored in the [`Public/`](Public) folder.
+> All screenshots are stored in the [`Public/`](Public) folder. The workflow trace, citations panel, and architecture graph are shown side by side in the [Architecture](#-architecture) section below.
 
 ---
 
@@ -46,15 +40,12 @@ An agentic **Retrieval-Augmented Generation (RAG)** assistant for internal IT su
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart TD
-    START([START]) --> PII[pii_guardrail<br/>Mask PII in query]
-    PII --> PC[pinecone<br/>Vector retrieval from Pinecone]
-    PC -->|use_web_search = true| WS[web_search<br/>Tavily live search]
-    PC -->|use_web_search = false| GEN[generate<br/>Grounded answer + citations]
-    WS --> GEN
-    GEN --> END([END])
-```
+### Workflow, Citations & Architecture at a Glance
+
+| 🧭 Workflow Track | 📚 Citations Panel | 🏗️ LangGraph Architecture |
+|:---:|:---:|:---:|
+| <img src="Public/Screenshot%202026-12-24%20093004.png" alt="Workflow Track" width="280" /> | <img src="Public/Screenshot%202026-12-24%20093031.png" alt="Citations Panel" width="260" /> | <img src="graph.png" alt="LangGraph Architecture Graph" width="150" /> |
+| **Workflow Track** — step-by-step agent execution trace with per-node status | **Citations Panel** — filterable knowledge base (KB) and web (WB) sources with match scores | **LangGraph Architecture** — compiled workflow graph ([`graph.png`](graph.png)) |
 
 The compiled LangGraph diagram is also available at [`graph.png`](graph.png) (auto-generated on import of `backend/graph.py`).
 
@@ -335,34 +326,6 @@ curl -X POST http://localhost:8000/api/upload \
 Detected types are reported in the workflow trace and surfaced as a `pii_detected: true/false` badge in the chat UI.
 
 ---
-
-## 🧪 Useful Commands
-
-### Python (`uv`)
-
-| Command | Description |
-|---|---|
-| `uv sync` | Install/sync project dependencies from `uv.lock` |
-| `uv add <package>` | Add a dependency |
-| `uv remove <package>` | Remove a dependency |
-| `uv lock` | Update the lockfile |
-| `uv tree` | View installed dependency tree |
-| `uv pip list` | List installed packages |
-| `uv run uvicorn api:app --reload --app-dir backend` | Start the FastAPI dev server |
-| `cd backend; uv run python ingest.py` | Ingest documents from `backend/data/` |
-| `cd backend; uv run python main.py` | Run a sample query from the CLI |
-| `cd backend; uv run python graph.py` | Run built-in workflow tests (web search ON/OFF) |
-| `cd backend; uv run python vector_db.py` | Test Pinecone retrieval |
-| `cd backend; uv run python web_search.py` | Test Tavily search |
-
-### Frontend (`npm`)
-
-| Command | Description |
-|---|---|
-| `npm install` | Install frontend dependencies |
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | Build production bundle |
-| `npm run preview` | Preview the production build |
 
 ---
 
