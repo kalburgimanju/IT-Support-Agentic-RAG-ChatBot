@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ArrowUp,
   Bot,
@@ -101,9 +101,16 @@ export default function ChatArea({
   onSend,
   onInspectTrace,
 }) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, loading]);
+
   return (
     <main className="chat-main">
-      <div className="chat-scroll">
+      <div className="chat-scroll" ref={scrollRef}>
         <div className="chat-container">
           {messages.length === 0 ? (
             <div className="empty-state">
@@ -200,6 +207,23 @@ export default function ChatArea({
                 </div>
               );
             })
+          )}
+
+          {loading && (
+            <div className="msg-bot-row typing-row">
+              <div className="msg-bot-avatar">
+                <Bot size={16} />
+              </div>
+              <div className="msg-bot-body">
+                <div className="msg-bot-card typing-card" aria-live="polite" aria-label="Assistant is typing">
+                  <div className="typing-dots">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>

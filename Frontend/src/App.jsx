@@ -11,7 +11,7 @@ import PayloadModal from './components/PayloadModal';
 
 export default function App() {
   // Set false to start in Live FastAPI mode
-  const [demoMode, setDemoMode] = useState(true);
+  const [demoMode, setDemoMode] = useState(false);
   const [sessionNum, setSessionNum] = useState(1);
   const threadId = 'session-' + sessionNum;
 

@@ -9,6 +9,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph.message import add_messages
 from langchain_core.messages import HumanMessage, AIMessage
+from litellm.caching.caching import Cache
 
 from guardrails import mask_pii
 from config import LLM_MODELS, RAG_TOP_K
@@ -18,6 +19,8 @@ from web_search import search_tavily
 # Drop unsupported params automatically (e.g., temperature on certain Gemini models)
 litellm.drop_params = True
 
+# Enable in-memory exact-match caching
+litellm.cache = Cache(type="local")
 
 # 1. Graph State
 class RAGState(TypedDict):
@@ -113,10 +116,12 @@ def generate_node(state: RAGState) -> Dict[str, Any]:
         fallbacks=LLM_MODELS[1:],
         messages=[{"role": "user", "content": prompt}],
         temperature=0,
+        cache={"ttl": 3600},  # Optional: cache identical prompts for 1 hour
     )
 
     answer_text = response.choices[0].message.content
-    used_model = response.model  # Shows whether primary or fallback actually answered
+    used_model = response.model
+    cache_hit = bool(response._hidden_params.get("cache_hit"))
 
     trace = list(state.get("workflow_trace", []))
     if not state.get("use_web_search", False):
@@ -127,7 +132,11 @@ def generate_node(state: RAGState) -> Dict[str, Any]:
 
     trace.append({
         "heading": "LLM Synthesis",
-        "text": f"{used_model} grounded response using {len(all_docs)} sources",
+        "text": (                                                       #That is a Python ternary (one-line) if / else expression
+            f"{used_model} (cache hit) using {len(all_docs)} sources"    # value_if_true if condition else value_if_false
+            if cache_hit
+            else f"{used_model} grounded response using {len(all_docs)} sources"
+        ), 
     })
     trace.append({
         "heading": "Citation Verification",
@@ -163,11 +172,11 @@ rag_graph = builder.compile(checkpointer=memory)
 
 
 # Save visual graph diagram
-png_bytes = rag_graph.get_graph().draw_mermaid_png()
-with open("graph.png", "wb") as f:
-    f.write(png_bytes)
+# png_bytes = rag_graph.get_graph().draw_mermaid_png()
+# with open("graph.png", "wb") as f:
+#     f.write(png_bytes)
 
-print("Saved graph to graph.png")
+# print("Saved graph to graph.png")
 
 
 # ------------------------------------------    Testing Current File   -------------------------------------------

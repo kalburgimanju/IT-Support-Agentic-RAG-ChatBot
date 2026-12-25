@@ -26,11 +26,11 @@ export default function Header({
         <button
           type="button"
           onClick={onToggleMode}
-          title="Click to toggle Demo Mode / Live API"
+          title="Click to toggle Demo Mode / Live APP"
           className={demoMode ? 'mode-pill demo' : 'mode-pill live'}
         >
           <span className="mode-dot" />
-          <span>{demoMode ? 'Demo Mode' : 'Live API'}</span>
+          <span>{demoMode ? 'Demo Mode' : 'Live APP'}</span>
         </button>
       </div>
 

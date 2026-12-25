@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from graph import rag_graph
 from ingest import ingest_documents, LOADERS
 
-app = FastAPI(title="LangGraph RAG API")
+app = FastAPI(title="IT Support RAG API")
 
 # Folder where uploaded files are saved before ingestion
 UPLOAD_DIR = Path(__file__).parent / "data"
@@ -17,7 +17,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Tighten to your frontend URL in production
+    allow_origins=["http://localhost:5173","http://127.0.0.1:5173",],  # Tighten to your frontend URL in production
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -39,10 +39,13 @@ class ChatResponse(BaseModel):
     thread_id: str
 
 
-@app.get("/")
+@app.get("/health")
 def health():
     return {"status": "ok"}
 
+@app.get("/v1/models")
+def list_models():
+    return {"status": "ok"}
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):

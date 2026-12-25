@@ -31,10 +31,12 @@ An agentic **Retrieval-Augmented Generation (RAG)** assistant for internal IT su
   - **Live Web** — **Tavily** search, toggled per query, with configurable max results.
 - **PII Guardrail** — regex-based redaction of emails, phone numbers, SSNs, credit cards, Aadhaar, and PAN before retrieval. The UI surfaces `pii_detected: true/false`.
 - **Grounded synthesis with LLM fallback chain** — LiteLLM tries the primary model (Gemini) and automatically falls back to Groq and OpenRouter on failure.
+- **LLM response caching** — LiteLLM's local in-memory exact-match cache (`Cache(type="local")`) with a 1-hour TTL (`cache={"ttl": 3600}`). Identical prompts return instantly without calling the provider; the workflow trace labels cached responses with `(cache hit)`.
 - **Inline citations** — sources are numbered `[1]`, `[2]`, … in the prompt and rendered in the UI as `[KB-xx.x%]` / `[WB-xx.x%]` pills with match scores.
-- **Full observability** — every node appends a trace card (`heading` + `text`) showing retrieved chunk counts, average similarity, model used, and citation mapping.
+- **Full observability** — every node appends a trace card (`heading` + `text`) showing retrieved chunk counts, average similarity, model used (and cache-hit status), and citation mapping.
 - **Document upload & ingestion** — drag-and-drop upload from the UI (`POST /api/upload`) or batch ingestion from the CLI.
-- **Polished React UI** — Demo mode (no backend needed) vs. Live API toggle, collapsible sidebars, citation filters, payload preview modal, session management (`thread_id`), and copy-to-clipboard.
+- **Polished React UI** — Demo mode (no backend needed) vs. Live API toggle (starts in **Live API** mode), collapsible sidebars, citation filters, payload preview modal, session management (`thread_id`), and copy-to-clipboard.
+- **Typing loader animation** — while the RAG request is in flight, an assistant bubble with three bouncing dots is shown and the chat auto-scrolls to the bottom; respects `prefers-reduced-motion`.
 
 ---
 
@@ -56,7 +58,7 @@ The compiled LangGraph diagram is also available at [`graph.png`](graph.png) (au
 | `pii_guardrail` | Detects and masks PII in the incoming query; records `pii_detected` in the trace. |
 | `pinecone` | Embeds the sanitized query and retrieves the top-K matching chunks from Pinecone with % scores. |
 | `web_search` | Conditionally (when `use_web_search=True`) fetches live Tavily results with % scores. |
-| `generate` | Combines Pinecone + Tavily context into a numbered prompt, calls LiteLLM with fallbacks, and returns a grounded answer, citations, and trace. |
+| `generate` | Combines Pinecone + Tavily context into a numbered prompt, calls LiteLLM with fallbacks and local exact-match caching (1-hour TTL), and returns a grounded answer, citations, and trace. Cached calls are marked `(cache hit)`. |
 
 ### Data Flow
 
@@ -72,7 +74,7 @@ Upload / CLI ingest                         Chat request
         │                                       │
    Pinecone index  ◄───────────────────  web_search (Tavily, optional)
   (`rag-index`)                                 │
-                                          generate (LiteLLM fallbacks)
+                                          generate (LiteLLM fallbacks + local cache)
                                                 │
                                     answer + citations + workflow_trace
 ```
@@ -84,7 +86,7 @@ Upload / CLI ingest                         Chat request
 | Layer | Technology |
 |---|---|
 | Orchestration | LangGraph, LangChain |
-| LLM Gateway | LiteLLM (Gemini → Groq → OpenRouter fallback) |
+| LLM Gateway | LiteLLM (Gemini → Groq → OpenRouter fallback + local in-memory cache) |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` via `langchain-huggingface` |
 | Vector DB | Pinecone (serverless, 384-dim, cosine) |
 | Web Search | Tavily |
@@ -99,10 +101,10 @@ Upload / CLI ingest                         Chat request
 
 ```text
 IT-Support-Agentic-RAG-ChatBot/
-├── backend/
-│   ├── api.py            # FastAPI app: /api/chat, /api/upload, CORS
-│   ├── config.py         # Env vars, model fallback list, embedding model settings
-│   ├── graph.py          # LangGraph state, nodes, routing, compiled graph
+├── backend/               # Backend docs: backend/README.md
+│   ├── api.py            # FastAPI app: /api/chat, /api/upload, /health, /v1/models, CORS
+│   ├── config.py         # Env vars (loads backend/.env), model fallback list, embedding settings
+│   ├── graph.py          # LangGraph state, nodes, routing, LiteLLM cache setup, compiled graph
 │   ├── guardrails.py     # PII detection & masking regexes
 │   ├── ingest.py         # Load → chunk → embed → upsert into Pinecone
 │   ├── vector_db.py      # Pinecone index creation & similarity search
@@ -127,7 +129,6 @@ IT-Support-Agentic-RAG-ChatBot/
 │           ├── RightPanel.jsx   # Workflow Track & filterable Citations
 │           └── PayloadModal.jsx # /api/chat request preview modal
 ├── Public/               # Frontend screenshots used in this README
-├── main.py               # Placeholder FastAPI app (not used by the UI)
 ├── pyproject.toml        # Python project metadata & dependencies (uv)
 ├── requirements.txt      # pip-compatible dependency list
 ├── uv.lock               # Locked Python dependency versions
@@ -163,6 +164,10 @@ OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
 > `PINECONE_INDEX_NAME` defaults to `rag-index`. The index is created automatically (AWS `us-east-1`, cosine, 384 dims) on first use if it does not exist.
+>
+> `backend/config.py` loads `backend/.env` relative to itself, so the backend works regardless of the working directory you launch it from.
+
+> **LLM caching:** `backend/graph.py` enables LiteLLM's local in-memory exact-match cache (`litellm.cache = Cache(type="local")`) and passes `cache={"ttl": 3600}` to the completion call. Repeated identical prompts are served from memory for 1 hour (no provider call, no cost) and marked `(cache hit)` in the workflow trace. The cache is per-process in memory, so it is cleared when the backend restarts.
 
 ### 2. Install Python Dependencies
 
@@ -205,7 +210,9 @@ npm run dev
 
 Open the Vite dev URL (default http://localhost:5173).
 
-By default the UI starts in **Demo Mode** (uses static sample data, no backend required). Click the **Demo Mode** badge in the header to switch to **Live API**, or set `useState(false)` for `demoMode` in `Frontend/src/App.jsx`.
+By default the UI starts in **Live API** mode (`demoMode` is `false` in `Frontend/src/App.jsx`). Click the **Live API** badge in the header to switch to **Demo Mode** (static sample data, no backend required).
+
+> While waiting for a response, the chat displays an assistant bubble with three bouncing dots (typing indicator) and auto-scrolls to keep it visible.
 
 To point the frontend at a different backend, edit `Frontend/src/config.js`:
 
@@ -219,9 +226,17 @@ export const UPLOAD_ENDPOINT = '/api/upload';
 
 ## 🔌 API Reference
 
-### `GET /`
+### `GET /health`
 
 Health check.
+
+```json
+{ "status": "ok" }
+```
+
+### `GET /v1/models`
+
+Model listing stub (returns a static OK response).
 
 ```json
 { "status": "ok" }
@@ -286,6 +301,7 @@ curl -X POST http://localhost:8000/api/chat \
   "thread_id": "session-1"
 }
 ```
+> On a cached repeat of an identical prompt, the `LLM Synthesis` trace text becomes `gemini-3.5-flash-lite (cache hit) using N sources`.
 
 ### `POST /api/upload`
 
@@ -334,17 +350,18 @@ Detected types are reported in the workflow trace and surfaced as a `pii_detecte
 | Issue | Fix |
 |---|---|
 | `ModuleNotFoundError: guardrails` / `config` | Run the backend with `--app-dir backend` from the root, or from inside `backend/`. |
-| Frontend shows "Request failed" | Ensure FastAPI is running at `http://localhost:8000` and the header badge is set to **Live API** (not Demo Mode). |
+| Frontend shows "Request failed" | Ensure FastAPI is running at `http://localhost:8000` and the header badge is set to **Live APP** (not Demo Mode). |
 | LLM errors on a provider | LiteLLM automatically falls back across `LLM_MODELS` in `backend/config.py` (Gemini → Groq → OpenRouter); make sure the corresponding API keys are set. |
+| Stale/outdated cached answer | LiteLLM caches identical prompts in memory for 1 hour. Restart the backend (or change the prompt/parameters) to bypass the cache. |
 | Pinecone index missing | It is created automatically on first use; verify `PINECONE_API_KEY` is valid. |
 | Upload rejected | Only `.pdf`, `.txt`, and `.docx` are supported. |
-| CORS errors | `backend/api.py` currently allows all origins for development; tighten `allow_origins` for production. |
+| CORS errors | `backend/api.py` allows only `http://localhost:5173` and `http://127.0.0.1:5173` by default. Add your frontend origin to `allow_origins` if you run Vite on a different host/port. |
 
 ---
 
 ## 📝 Notes
 
-- `backend/graph.py` writes `graph.png` to the current working directory whenever it is imported.
-- The root `main.py` is a placeholder FastAPI app and is not used by the frontend — run `backend/api.py` instead.
+- `backend/graph.py` previously wrote `graph.png` on import; that auto-generation is now commented out, so the committed `graph.png` / `backend/graph.png` are used as-is.
+- The cache in `backend/graph.py` is in-memory (`Cache(type="local")`); switch to a Redis-backed cache in `litellm.cache` if you need shared/persistent caching across workers.
 - `uv.lock` pins exact Python dependency versions for reproducible installs; commit it to Git.
 - Remember to keep `backend/.env` out of version control and rotate API keys if they are ever shared.
