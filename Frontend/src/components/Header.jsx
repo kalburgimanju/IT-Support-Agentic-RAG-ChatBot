@@ -22,7 +22,7 @@ export default function Header({
         <div className="brand-icon">
           <ShieldCheck size={16} />
         </div>
-        <h1 className="brand-title">Enterprise-IT-Support-RAG-AI-Agent</h1>
+        <h1 className="brand-title">Enterprise IT Support RAG AI Agent</h1>
         <button
           type="button"
           onClick={onToggleMode}

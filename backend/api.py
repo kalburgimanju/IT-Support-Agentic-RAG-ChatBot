@@ -1,5 +1,7 @@
 from pathlib import Path
+import gc
 import shutil
+from contextlib import suppress
 from typing import List, Dict, Any
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
@@ -9,7 +11,7 @@ from pydantic import BaseModel, Field
 from graph import rag_graph
 from ingest import ingest_documents, LOADERS
 
-app = FastAPI(title="IT Support RAG API")
+app = FastAPI(title="RAG Backend API")
 
 # Folder where uploaded files are saved before ingestion
 UPLOAD_DIR = Path(__file__).parent / "data"
@@ -99,4 +101,8 @@ async def upload_document(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         file.file.close()
-        save_path.unlink(missing_ok=True)  # <-- deletes the file after ingestion
+        # PDF/DOCX loaders may still hold the file handle open until garbage
+        # collection; collect first, and never fail the request if cleanup fails.
+        gc.collect()
+        with suppress(OSError):
+            save_path.unlink(missing_ok=True)

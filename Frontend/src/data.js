@@ -15,6 +15,14 @@ export const STATIC_FILES = [
     "size": "910 KB",
     "chunks": 33,
     "status": "indexed"
+  },
+  {
+    "id": 2,
+    "name": "IT-Security-Policy-2026.pdf",
+    "type": "PDF",
+    "size": "925 KB",
+    "chunks": 35,
+    "status": "indexed"
   }
 ];
 

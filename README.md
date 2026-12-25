@@ -11,15 +11,16 @@ An agentic **Retrieval-Augmented Generation (RAG)** assistant for internal IT su
 
 ---
 
-## 📸 Screenshots
+## 🎬 Demo Recording
 
-### Landing / Empty State
-![Landing state](Public/Screenshot%202026-12-24%20093101.png)
+<video src="Public/RAG%20project%20Recording.mp4" poster="Public/Screenshot%202026-12-24%20093101.png" controls width="100%"></video>
+
+▶️ [Watch the RAG project recording](Public/RAG%20project%20Recording.mp4) (runs the full flow: query → typing loader → grounded answer with inline citations and workflow trace)
 
 ### Grounded Answer with Inline Citations & Workflow Trace
 ![Chat response with citations](Public/Screenshot%202026-12-24%20091552.png)
 
-> All screenshots are stored in the [`Public/`](Public) folder. The workflow trace, citations panel, and architecture graph are shown side by side in the [Architecture](#-architecture) section below.
+> All screenshots and the demo recording are stored in the [`Public/`](Public) folder. The workflow trace, citations panel, and architecture graph are shown side by side in the [Architecture](#-architecture) section below.
 
 ---
 
@@ -128,7 +129,7 @@ IT-Support-Agentic-RAG-ChatBot/
 │           ├── ChatArea.jsx     # Messages, inline citation pills, composer
 │           ├── RightPanel.jsx   # Workflow Track & filterable Citations
 │           └── PayloadModal.jsx # /api/chat request preview modal
-├── Public/               # Frontend screenshots used in this README
+├── Public/               # Screenshots + RAG project recording used in this README
 ├── pyproject.toml        # Python project metadata & dependencies (uv)
 ├── requirements.txt      # pip-compatible dependency list
 ├── uv.lock               # Locked Python dependency versions
