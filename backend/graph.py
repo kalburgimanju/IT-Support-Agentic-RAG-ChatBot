@@ -55,7 +55,8 @@ def pii_node(state: RAGState) -> Dict[str, Any]:
 
 
 def pinecone_node(state: RAGState) -> Dict[str, Any]:
-    docs, trace = search_pinecone(state["query"], top_k=RAG_TOP_K)
+    top_k = state.get("pinecone_top_k", RAG_TOP_K)
+    docs, trace = search_pinecone(state["query"], top_k=top_k)
     return {
         "pinecone_docs": docs,
         "workflow_trace": state.get("workflow_trace", []) + [trace],

@@ -57,6 +57,7 @@ def chat(req: ChatRequest):
             "query": req.query,
             "use_web_search": req.use_web_search,
             "tavily_max_results": req.tavily_max_results,
+            "pinecone_top_k": req.pinecone_top_k,
             "pinecone_docs": [],
             "tavily_docs": [],
             "answer": "",

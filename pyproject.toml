@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Shrinivas Kathare", email = "Shrinivas.Kathare@xoriant.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
     "docx2txt>=0.10",
     "fastapi>=0.168.4",
