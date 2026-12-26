@@ -111,7 +111,7 @@ START → pii_guardrail → pinecone ─┬─(use_web_search=True)→ web_searc
 | `pii_guardrail` | Masks PII in the query via `mask_pii()` and records `pii_detected: true/false` in `workflow_trace`. |
 | `pinecone` | Embeds the sanitized query and retrieves top-K chunks (`RAG_TOP_K` in `config.py`) with % scores. |
 | `web_search` | Calls Tavily with `tavily_max_results` when web search is enabled. |
-| `generate` | Builds a numbered-context prompt (`[1]`, `[2]`, …), calls LiteLLM with fallbacks + caching, and returns the answer, citations, and trace. |
+| `generate` | Builds a numbered-context prompt (`[1]`, `[2]`, …), calls LiteLLM with fallbacks + caching, and returns the answer, citations, and trace. Internal KB chunks are labelled authoritative and web results supplementary; on conflict the internal KB wins and both sources are cited. |
 
 State is persisted per `thread_id` with LangGraph's in-memory `MemorySaver`.
 

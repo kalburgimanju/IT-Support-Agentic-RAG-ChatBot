@@ -13,9 +13,9 @@ An agentic **Retrieval-Augmented Generation (RAG)** assistant for internal IT su
 
 ## 🎬 Demo Recording
 
-<video src="Public/RAG%20project%20Recording.mp4" poster="Public/Screenshot%202026-12-24%20093101.png" controls width="100%"></video>
+<video src="Public/RAG_Project_Compressed.mp4" poster="Public/Screenshot%202026-12-24%20093101.png" controls width="100%"></video>
 
-▶️ [Watch the RAG project recording](Public/RAG%20project%20Recording.mp4) (runs the full flow: query → typing loader → grounded answer with inline citations and workflow trace)
+▶️ [Watch the RAG project recording](Public/RAG_Project_Compressed.mp4) (runs the full flow: query → typing loader → grounded answer with inline citations and workflow trace)
 
 ### Grounded Answer with Inline Citations & Workflow Trace
 ![Chat response with citations](Public/Screenshot%202026-12-24%20091552.png)

@@ -88,9 +88,9 @@ def generate_node(state: RAGState) -> Dict[str, Any]:
     for i, doc in enumerate(all_docs, start=1):
         label = f"[{i}]"
         if doc["source_type"] == "pinecone":
-            source_info = f"Pinecone | {doc['title']} (page {doc['page']}) | {doc['score_pct']}%"
+            source_info = f"Internal KB (authoritative) | {doc['title']} (page {doc['page']}) | {doc['score_pct']}%"
         else:
-            source_info = f"Web | {doc['title']} ({doc['url']}) | {doc['score_pct']}%"
+            source_info = f"Web (supplementary) | {doc['title']} ({doc['url']}) | {doc['score_pct']}%"
 
         context_blocks.append(f"{label} ({source_info})\n{doc['content']}")
         citations.append({
@@ -105,6 +105,12 @@ def generate_node(state: RAGState) -> Dict[str, Any]:
 
     prompt = f"""Answer the user's question using ONLY the context below.
                 Cite your sources inline using [1], [2], etc.
+
+                Source precedence rules:
+                - Internal KB sources are authoritative for company policies and internal procedures.
+                - Web sources are supplementary; use them for external or time-sensitive information.
+                - If a web source contradicts an internal KB source, prioritize the internal KB source, briefly note the conflict, and cite both.
+                - If the question asks for the latest/current external updates, prefer the web source and say so.
 
                 Context:
                 {context_text}

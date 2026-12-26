@@ -31,7 +31,7 @@ class ChatRequest(BaseModel):
     thread_id: str = "session-1"
     use_web_search: bool = True
     tavily_max_results: int = Field(default=3, ge=1, le=10)
-    pinecone_top_k: int = Field(default=4, ge=1, le=10)
+    pinecone_top_k: int = Field(default=3, ge=1, le=10)
 
 
 class ChatResponse(BaseModel):
